@@ -1,0 +1,219 @@
+import streamlit as st
+import pandas as pd
+import plotly.express as px
+
+# PAGE CONFIG
+st.set_page_config(
+    page_title="SWASTH DHAN 2.0",
+    page_icon="💰",
+    layout="wide"
+)
+
+# TITLE
+st.title("🌟 SWASTH DHAN 2.0")
+st.subheader("AI Multi-Agent Financial Wellness Platform")
+
+# SESSION STATE LOGIN CONTROL
+if "logged_in" not in st.session_state:
+    st.session_state.logged_in = False
+
+
+# SIDEBAR LOGIN
+with st.sidebar:
+
+    st.header("🔐 Login Panel")
+
+    if not st.session_state.logged_in:
+
+        email = st.text_input("Email")
+        password = st.text_input("Password", type="password")
+
+        if st.button("Login"):
+
+            if email != "" and password != "":
+                st.session_state.logged_in = True
+                st.session_state.user = email
+                st.rerun()
+
+    else:
+
+        st.success(f"Welcome {st.session_state.user}")
+
+        if st.button("Logout"):
+
+            st.session_state.logged_in = False
+            st.rerun()
+
+
+# LANDING SCREEN
+if not st.session_state.logged_in:
+
+    st.info("👈 Please login from sidebar to continue")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.info("💯 Money Health Score Agent")
+
+    with col2:
+        st.info("📊 Portfolio Analyzer Agent")
+
+    with col3:
+        st.info("🔥 FIRE Goal Planner Agent")
+
+
+# DASHBOARD AFTER LOGIN
+else:
+
+    st.header("📊 Financial Wellness Dashboard")
+
+    tab1, tab2, tab3, tab4, tab5 = st.tabs([
+        "💯 Money Health Score",
+        "📈 Risk Profiler",
+        "📂 Portfolio Analyzer",
+        "🛡 Fraud Shield",
+        "🔥 FIRE Planner"
+    ])
+
+
+# MONEY HEALTH SCORE AGENT
+    with tab1:
+
+        st.subheader("Money Health Score Agent")
+
+        income = st.number_input("Monthly Income", 10000, 500000, 60000)
+        expense = st.number_input("Monthly Expenses", 5000, 300000, 30000)
+        savings = st.number_input("Total Savings", 0, 10000000, 200000)
+        insurance = st.number_input("Insurance Cover", 0, 50000000, 500000)
+        debt = st.number_input("Outstanding Debt", 0, 10000000, 100000)
+
+        if st.button("Calculate Score"):
+
+            emergency_score = min((savings/(expense*6))*20, 20)
+            insurance_score = min((insurance/(income*12))*20, 20)
+            debt_score = max(20-(debt/income), 0)
+            savings_score = min((savings/income)*5, 20)
+            expense_score = max(20-((expense/income)*10), 0)
+
+            total_score = round(
+                emergency_score +
+                insurance_score +
+                debt_score +
+                savings_score +
+                expense_score
+            )
+
+            st.metric("Money Health Score", f"{total_score}/100")
+
+            if total_score >= 80:
+                st.success("Excellent Financial Health")
+            elif total_score >= 60:
+                st.warning("Moderate Financial Health")
+            else:
+                st.error("Needs Improvement")
+
+
+# RISK PROFILER AGENT
+    with tab2:
+
+        st.subheader("AI Risk Profiling Agent")
+
+        age = st.slider("Age", 18, 60, 25)
+        horizon = st.slider("Investment Horizon (Years)", 1, 30, 10)
+
+        if age < 30 and horizon > 10:
+            risk = "High"
+        elif age < 45:
+            risk = "Moderate"
+        else:
+            risk = "Low"
+
+        st.metric("Risk Profile", risk)
+
+        allocation = {
+            "High": "70% Equity | 20% Debt | 10% Gold",
+            "Moderate": "50% Equity | 40% Debt | 10% Gold",
+            "Low": "30% Equity | 60% Debt | 10% Gold"
+        }
+
+        st.success("Recommended Allocation")
+        st.write(allocation[risk])
+
+
+# PORTFOLIO ANALYZER AGENT
+    with tab3:
+
+        st.subheader("Upload Portfolio CSV")
+
+        st.write("Example format → Fund, Amount")
+
+        file = st.file_uploader("Upload CSV file", type=["csv"])
+
+        if file is not None:
+
+            df = pd.read_csv(file)
+
+            st.write(df)
+
+            if "Amount" in df.columns:
+
+                total = df["Amount"].sum()
+
+                st.metric("Total Investment", f"₹{total}")
+
+                fig = px.pie(df, values="Amount", names="Fund")
+
+                st.plotly_chart(fig, use_container_width=True)
+
+                if total > 500000:
+                    st.warning("Portfolio concentration risk detected")
+                else:
+                    st.success("Portfolio diversified")
+
+            else:
+
+                st.error("CSV must contain column named 'Amount'")
+
+
+# FRAUD SHIELD AGENT
+    with tab4:
+
+        st.subheader("Transaction Fraud Detection Agent")
+
+        amount = st.number_input("Transaction Amount", 0, 1000000)
+        merchant = st.text_input("Merchant Name")
+
+        if st.button("Scan Transaction"):
+
+            if merchant.lower() == "unknown" and amount > 100000:
+                st.error("High Risk Transaction Detected")
+
+            elif amount > 50000:
+                st.warning("Medium Risk Transaction")
+
+            else:
+                st.success("Transaction Appears Safe")
+
+
+# FIRE PLANNER AGENT
+    with tab5:
+
+        st.subheader("Financial Independence Planner")
+
+        goal_amount = st.number_input("Target Corpus", 100000, 10000000, 5000000)
+        years = st.slider("Investment Years", 1, 30, 10)
+
+        rate = 0.12
+        months = years * 12
+
+        sip = goal_amount / (((1 + rate/12)**months - 1)/(rate/12))
+
+        future_value = sip * (((1 + rate/12)**months - 1)/(rate/12))
+
+        st.metric("Required Monthly SIP", f"₹{round(sip)}")
+        st.success(f"Projected Corpus: ₹{round(future_value)}")
+
+
+# FOOTER
+st.markdown("---")
+st.caption("© 2026 SWASTH DHAN 2.0 | AI Financial Mentor Platform")
